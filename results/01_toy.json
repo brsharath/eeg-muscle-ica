@@ -1,0 +1,33 @@
+{
+  "iterations": 4,
+  "abs_correlation_numpy_fastica": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "abs_correlation_sklearn_fastica": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "amari_index_toy": 0.0021,
+  "amari_index_nongaussian_mean_of_20": 0.0021,
+  "amari_index_gaussian_mean_of_20": 0.4109,
+  "W_times_A_normalised": [
+    [
+      1.0,
+      0.0,
+      -0.002
+    ],
+    [
+      -0.0,
+      1.0,
+      -0.006
+    ],
+    [
+      0.002,
+      0.002,
+      1.0
+    ]
+  ]
+}

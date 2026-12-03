@@ -1,0 +1,20 @@
+,mean,std,min,max
+n_components,30.0,0.0,30.0,30.0
+n_muscle,15.0,6.98,2.0,26.0
+variance_removed_%,24.56,16.69,2.63,48.59
+theta (4-8 Hz) | temporal,-23.86,19.72,-58.84,-0.33
+theta (4-8 Hz) | motor,-11.42,10.87,-30.08,0.3
+theta (4-8 Hz) | all,-14.52,11.98,-35.28,-0.72
+alpha/mu (8-13 Hz) | temporal,-28.09,27.31,-73.49,-0.45
+alpha/mu (8-13 Hz) | motor,-12.68,12.09,-38.69,-2.26
+alpha/mu (8-13 Hz) | all,-17.84,20.34,-55.87,-0.27
+beta (13-30 Hz) | temporal,-53.86,33.02,-92.78,1.87
+beta (13-30 Hz) | motor,-20.01,24.15,-67.22,1.09
+beta (13-30 Hz) | all,-38.69,31.41,-85.28,-0.09
+gamma/EMG (30-55 Hz) | temporal,-64.12,37.43,-96.34,6.55
+gamma/EMG (30-55 Hz) | motor,-26.62,32.17,-80.51,4.6
+gamma/EMG (30-55 Hz) | all,-51.04,30.79,-90.18,-2.86
+before ERD right hand @ C3 (%),-40.27,12.72,-56.83,-25.91
+before ERD left hand @ C4 (%),-35.95,10.46,-52.94,-21.29
+after ERD right hand @ C3 (%),-40.77,11.15,-54.86,-26.74
+after ERD left hand @ C4 (%),-35.52,11.35,-52.89,-16.66

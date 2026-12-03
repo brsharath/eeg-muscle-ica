@@ -1,0 +1,116 @@
+{
+  "n_components": {
+    "mean": 30.0,
+    "std": 0.0,
+    "min": 30.0,
+    "max": 30.0
+  },
+  "n_muscle": {
+    "mean": 15.0,
+    "std": 6.98,
+    "min": 2.0,
+    "max": 26.0
+  },
+  "variance_removed_%": {
+    "mean": 24.56,
+    "std": 16.69,
+    "min": 2.63,
+    "max": 48.59
+  },
+  "theta (4-8 Hz) | temporal": {
+    "mean": -23.86,
+    "std": 19.72,
+    "min": -58.84,
+    "max": -0.33
+  },
+  "theta (4-8 Hz) | motor": {
+    "mean": -11.42,
+    "std": 10.87,
+    "min": -30.08,
+    "max": 0.3
+  },
+  "theta (4-8 Hz) | all": {
+    "mean": -14.52,
+    "std": 11.98,
+    "min": -35.28,
+    "max": -0.72
+  },
+  "alpha/mu (8-13 Hz) | temporal": {
+    "mean": -28.09,
+    "std": 27.31,
+    "min": -73.49,
+    "max": -0.45
+  },
+  "alpha/mu (8-13 Hz) | motor": {
+    "mean": -12.68,
+    "std": 12.09,
+    "min": -38.69,
+    "max": -2.26
+  },
+  "alpha/mu (8-13 Hz) | all": {
+    "mean": -17.84,
+    "std": 20.34,
+    "min": -55.87,
+    "max": -0.27
+  },
+  "beta (13-30 Hz) | temporal": {
+    "mean": -53.86,
+    "std": 33.02,
+    "min": -92.78,
+    "max": 1.87
+  },
+  "beta (13-30 Hz) | motor": {
+    "mean": -20.01,
+    "std": 24.15,
+    "min": -67.22,
+    "max": 1.09
+  },
+  "beta (13-30 Hz) | all": {
+    "mean": -38.69,
+    "std": 31.41,
+    "min": -85.28,
+    "max": -0.09
+  },
+  "gamma/EMG (30-55 Hz) | temporal": {
+    "mean": -64.12,
+    "std": 37.43,
+    "min": -96.34,
+    "max": 6.55
+  },
+  "gamma/EMG (30-55 Hz) | motor": {
+    "mean": -26.62,
+    "std": 32.17,
+    "min": -80.51,
+    "max": 4.6
+  },
+  "gamma/EMG (30-55 Hz) | all": {
+    "mean": -51.04,
+    "std": 30.79,
+    "min": -90.18,
+    "max": -2.86
+  },
+  "before ERD right hand @ C3 (%)": {
+    "mean": -40.27,
+    "std": 12.72,
+    "min": -56.83,
+    "max": -25.91
+  },
+  "before ERD left hand @ C4 (%)": {
+    "mean": -35.95,
+    "std": 10.46,
+    "min": -52.94,
+    "max": -21.29
+  },
+  "after ERD right hand @ C3 (%)": {
+    "mean": -40.77,
+    "std": 11.15,
+    "min": -54.86,
+    "max": -26.74
+  },
+  "after ERD left hand @ C4 (%)": {
+    "mean": -35.52,
+    "std": 11.35,
+    "min": -52.89,
+    "max": -16.66
+  }
+}

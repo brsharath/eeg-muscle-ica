@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Removing muscle artefacts from EEG with ICA: results</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f0f0ed; --border: #e2e2de;
+  --text: #191919; --text-2: #555555; --text-3: #8a8a8a;
+  --before: #f47230; --after: #257de0; --truth: #00b894; --extra: #6a4ce2;
+  --grid: #ececec; --accent: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #121212; --surface: #1c1c1c; --surface-2: #252525; --border: #333333;
+    --text: #efefef; --text-2: #b4b4b4; --text-3: #8a8a8a;
+    --before: #e76624; --after: #338ced; --truth: #00a888; --extra: #9887ef;
+    --grid: #2c2c2c; --accent: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+       background: var(--bg); color: var(--text); }
+header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.title { padding: 18px 0 6px; }
+.title h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+.title p { margin: 2px 0 0; color: var(--text-2); font-size: 13px; }
+nav { display: flex; gap: 2px; overflow-x: auto; }
+nav button { background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 14px;
+             font: inherit; font-size: 14px; color: var(--text-2); cursor: pointer; white-space: nowrap; }
+nav button:hover { color: var(--text); }
+nav button.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+main { padding: 28px 0 60px; }
+section { display: none; }
+section.active { display: block; }
+h2 { font-size: 22px; margin: 0 0 6px; letter-spacing: -0.01em; }
+h3 { font-size: 15px; margin: 0 0 10px; }
+.lede { color: var(--text-2); max-width: 820px; margin: 0 0 22px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 900px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .k { font-size: 12px; color: var(--text-2); }
+.tile .v { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.eq { font: 600 22px/1.3 "SF Mono", Menlo, Consolas, monospace; text-align: center; padding: 14px; background: var(--surface-2); border-radius: 8px; margin: 12px 0; }
+.muted { color: var(--text-2); font-size: 13px; }
+.small { font-size: 12px; color: var(--text-3); }
+img.fig { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-bottom: 18px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { border: none; background: none; padding: 7px 12px; font: inherit; font-size: 13px; color: var(--text-2); cursor: pointer; border-right: 1px solid var(--border); }
+.seg button:last-child { border-right: none; }
+.seg button.on { background: var(--accent); color: #fff; }
+.ctl-label { font-size: 12px; color: var(--text-2); margin-right: 6px; }
+input[type=range] { width: 200px; accent-color: var(--accent); vertical-align: middle; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-2); margin: 4px 0 8px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--text-2); font-size: 11px; }
+.chart .axis line, .chart .axis path { stroke: var(--text-3); }
+.chart .gridline { stroke: var(--grid); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+       padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 5; }
+.tip b { font-weight: 600; }
+.tip .row { display: flex; align-items: center; gap: 6px; }
+.tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--border); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-2); font-weight: 600; font-size: 12px; cursor: pointer; user-select: none; }
+th:hover { color: var(--text); }
+tr.sel td { background: var(--surface-2); }
+tbody tr { cursor: pointer; }
+.matrix td { text-align: center; width: 64px; padding: 10px; font-family: Menlo, monospace; border: 1px solid var(--border); }
+.pill { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); }
+ul.tight { margin: 6px 0; padding-left: 20px; }
+ul.tight li { margin: 3px 0; }
+a { color: var(--accent); }
+/* chapter cards */
+.chapters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px; }
+@media (max-width: 900px) { .chapters { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .chapters { grid-template-columns: 1fr; } }
+.chap { display: flex; gap: 14px; align-items: flex-start; text-align: left; background: var(--surface); border: 1px solid var(--border);
+        border-radius: 10px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; transition: border-color .15s, transform .15s; }
+.chap:hover { border-color: var(--accent); transform: translateY(-1px); }
+.chap .n { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--surface-2); color: var(--accent);
+           display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.chap .t { font-weight: 600; font-size: 14px; }
+.chap .b { font-size: 12.5px; color: var(--text-2); margin-top: 2px; line-height: 1.45; }
+.chap .m { font-size: 11px; color: var(--text-3); margin-top: 6px; }
+/* reader */
+.reader { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .reader { grid-template-columns: 1fr; } .toc { position: static !important; } }
+.toc { position: sticky; top: 130px; }
+.toc button { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: none; border-left: 2px solid var(--border);
+              padding: 8px 12px; font: inherit; font-size: 13.5px; color: var(--text-2); cursor: pointer; }
+.toc button:hover { color: var(--text); }
+.toc button.on { color: var(--text); border-left-color: var(--accent); font-weight: 600; background: var(--surface); }
+.toc button span { color: var(--text-3); width: 14px; }
+.toc .sub { margin: 4px 0 10px 14px; border-left: 1px solid var(--border); }
+.toc .sub a { display: block; padding: 3px 12px; font-size: 12px; color: var(--text-3); text-decoration: none; }
+.toc .sub a:hover { color: var(--accent); }
+article.doc { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 30px 40px 36px; max-width: 860px; }
+@media (max-width: 700px) { article.doc { padding: 20px; } }
+.doc .kicker { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.doc h1 { font-size: 28px; margin: 4px 0 4px; letter-spacing: -0.02em; line-height: 1.2; }
+.doc .meta { font-size: 12px; color: var(--text-3); margin-bottom: 18px; }
+.doc h2 { font-size: 19px; margin: 34px 0 10px; padding-top: 18px; border-top: 1px solid var(--border); scroll-margin-top: 130px; }
+.doc h3 { font-size: 15.5px; margin: 24px 0 8px; scroll-margin-top: 130px; }
+.doc p, .doc li { font-size: 15px; line-height: 1.7; }
+.doc li { margin: 4px 0; }
+.doc hr { display: none; }
+.doc code { font: 13px/1.5 "SF Mono", Menlo, Consolas, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+.doc pre { background: var(--surface-2); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+.doc pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.6; }
+.doc blockquote { margin: 16px 0; padding: 12px 18px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.doc blockquote p { margin: 0; }
+.doc table { margin: 14px 0 18px; font-size: 13.5px; display: block; overflow-x: auto; }
+.doc th, .doc td { text-align: left; vertical-align: top; padding: 8px 10px; }
+.doc th { cursor: default; background: var(--surface-2); }
+.doc img { max-width: 100%; height: auto; display: block; margin: 14px 0; background: #fff; border-radius: 8px; border: 1px solid var(--border); }
+.doc a { text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--border); }
+.pager button { flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font: inherit;
+                color: var(--text); cursor: pointer; text-align: left; }
+.pager button:hover { border-color: var(--accent); }
+.pager button.next { text-align: right; }
+.pager small { display: block; color: var(--text-3); font-size: 11px; }
+.note { border-left: 3px solid var(--accent); padding: 4px 12px; color: var(--text-2); font-size: 13px; margin: 10px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="title">
+      <h1>Removing muscle artefacts from real EEG with Independent Component Analysis</h1>
+      <p>PhysioNet EEG Motor Movement/Imagery data · 10 people · 64 electrodes · FastICA · MNE-Python</p>
+    </div>
+    <nav id="nav">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="toy">1 · The idea (toy)</button>
+      <button data-tab="semi">2 · Known-answer test</button>
+      <button data-tab="subject">3 · Explore a subject</button>
+      <button data-tab="group">4 · All subjects</button>
+      <button data-tab="limits">Limits &amp; method</button>
+      <button data-tab="docs">Write-ups</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ======================= OVERVIEW ======================= -->
+<section id="overview" class="active">
+  <h2>What this project is trying to show</h2>
+  <p class="lede">An EEG electrode cannot tell where a voltage came from. Every electrode records a weighted
+  sum of the same hidden sources: the brain, and the muscles of the jaw, temples and forehead. Muscle activity
+  is large and overlaps the brain in frequency, so it cannot be filtered out. If the recording is a
+  <b>linear mixture</b>, linear algebra can un-mix it.</p>
+
+  <div class="card">
+    <div class="eq">X = A S</div>
+    <div class="grid3 muted">
+      <div><b>X</b> (64 × time): what the electrodes record.</div>
+      <div><b>A</b> (unknown): the mixing matrix. Column j is source j's map on the scalp.</div>
+      <div><b>S</b> (unknown): the hidden source signals, brain and muscle.</div>
+    </div>
+    <p class="muted" style="margin:14px 0 0">Independent Component Analysis estimates an un-mixing matrix
+    <b>W</b> so that Ŝ = W X has statistically independent rows. We label the rows that behave like muscle,
+    switch them off, and rebuild the recording: <b>X<sub>clean</sub> = Â D W X</b>, where D zeroes the muscle rows.
+    That matrix is a projection (it satisfies Π² = Π).</p>
+  </div>
+
+  <h3 style="margin-top:26px">Headline results</h3>
+  <div class="tiles" id="headline"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Before and after, subject 1, temporal electrodes</h3>
+      <img class="fig" src="../figures/03_S001_psd_temporal.png" alt="Spectrum before and after cleaning">
+      <p class="small">The muscle "shelf" above about 15 Hz is removed; the brain's 10 Hz rhythm is left in place.</p>
+    </div>
+    <div class="card">
+      <h3>How to read this dashboard</h3>
+      <ul class="tight muted">
+        <li><b>1 · The idea</b>: ICA on three toy signals, where we know the answer exactly.</li>
+        <li><b>2 · Known-answer test</b>: real EEG with muscle bursts we added ourselves, so we can measure how close the cleaning gets to the truth.</li>
+        <li><b>3 · Explore a subject</b>: pick any of the 10 people and move the detection threshold to see what is removed.</li>
+        <li><b>4 · All subjects</b>: the group results, including the check that a real brain response survives.</li>
+        <li><b>Limits &amp; method</b>: what this does not show, and how it was done.</li>
+        <li><b>Write-ups</b>: the six chapters explaining the goal, the maths, the method and the results in full.</li>
+      </ul>
+      <div class="legend" style="margin-top:14px">
+        <span><i style="background:var(--before)"></i>before cleaning</span>
+        <span><i style="background:var(--after)"></i>after cleaning</span>
+        <span><i style="background:var(--truth)"></i>known answer</span>
+        <span><i style="background:var(--extra)"></i>best possible (oracle)</span>
+      </div>
+    </div>
+  </div>
+  <h3 style="margin-top:10px">Read the write-ups</h3>
+  <div class="chapters" id="chapCardsOverview"></div>
+</section>
+
+<!-- ======================= TOY ======================= -->
+<section id="toy">
+  <h2>1 · The idea on a toy problem</h2>
+  <p class="lede">Three known signals (a 10 Hz rhythm, a square wave, and bursts of 30–80 Hz noise standing in for
+  muscle) are mixed by a random 3×3 matrix. A FastICA written from scratch in about 100 lines of NumPy has to
+  recover them from the mixtures alone.</p>
+  <div class="card"><img class="fig" src="../figures/01_toy_cocktail_party.png" alt="Toy ICA demo"></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Did it work?</h3>
+      <table id="toyTable"></table>
+    </div>
+    <div class="card">
+      <h3>W · A, re-ordered and normalised</h3>
+      <p class="muted">If ICA is right, the un-mixing matrix undoes the mixing: W A is the identity, up to the
+      order and scale of the sources (which ICA can never know).</p>
+      <table class="matrix" id="toyMatrix" style="width:auto;margin:10px auto"></table>
+      <div class="note">With <b>Gaussian</b> sources the same code fails (Amari index <span id="amariG"></span>).
+      A Gaussian cloud looks identical under every rotation, so there is nothing for ICA to find. That is the
+      theory working, not a bug.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= SEMI ======================= -->
+<section id="semi">
+  <h2>2 · Known-answer test</h2>
+  <p class="lede">Real EEG has no ground truth. So we take each subject's cleaned recording as the "true" EEG, add
+  five simulated muscle sources at the temples (X<sub>dirty</sub> = X<sub>true</sub> + A<sub>m</sub>S<sub>m</sub>), run the whole pipeline from scratch, and measure how close
+  the output gets to X<sub>true</sub>. The <b>oracle</b> uses the known answer to pick the best possible components:
+  it shows what a perfect detector could do with the same ICA.</p>
+  <div class="controls">
+    <span><span class="ctl-label">Muscle strength relative to EEG</span>
+      <span class="seg" id="snrSeg"></span></span>
+  </div>
+  <div class="tiles" id="semiTiles"></div>
+  <div class="card">
+    <h3>Error against the known answer, per subject <span class="pill">lower is better</span></h3>
+    <div class="legend">
+      <span><i style="background:var(--before)"></i>no cleaning</span>
+      <span><i style="background:var(--after)"></i>ICA, automatic detection</span>
+      <span><i style="background:var(--extra)"></i>ICA, oracle choice</span>
+    </div>
+    <div class="chart" id="semiChart"></div>
+    <p class="small">Relative error ‖X<sub>clean</sub> − X<sub>true</sub>‖ / ‖X<sub>true</sub>‖ over all 64 channels and the full recording.</p>
+  </div>
+  <div class="note" id="semiNote"></div>
+  <div class="grid2">
+    <div class="card"><h3>Example: subject 1, equal strength, electrode T8</h3><img class="fig" src="../figures/02_semisynthetic_trace.png" alt=""></div>
+    <div class="card"><h3>Summary over all subjects</h3><img class="fig" src="../figures/02_semisynthetic_summary.png" alt=""></div>
+  </div>
+</section>
+
+<!-- ======================= SUBJECT ======================= -->
+<section id="subject">
+  <h2>3 · Explore a subject</h2>
+  <p class="lede">Real recordings, real muscle. Pick a person, then move the detection threshold: a higher threshold
+  is stricter, so fewer components are called "muscle". Watch the trade-off between removing muscle (30–55 Hz at the
+  temples) and keeping brain (8–13 Hz over motor cortex).</p>
+  <div class="controls">
+    <span><span class="ctl-label">Subject</span><span class="seg" id="subjSeg"></span></span>
+    <span><span class="ctl-label">Threshold</span>
+      <input type="range" id="thr" min="0.3" max="0.9" step="0.1" value="0.5">
+      <b id="thrVal">0.5</b> <span class="small" id="thrNote"></span></span>
+  </div>
+  <div class="tiles" id="subjTiles"></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Muscle score of each ICA component</h3>
+      <div class="legend">
+        <span><i style="background:var(--before)"></i>flagged as muscle (removed)</span>
+        <span><i style="background:var(--text-3)"></i>kept</span>
+        <span id="cutLbl">- - cut-off = threshold³</span>
+      </div>
+      <div class="chart" id="scoreChart"></div>
+      <p class="small">Score = spectral slope × peripheral location × patchiness, each scaled 0–1.</p>
+    </div>
+    <div class="card">
+      <h3>Average spectrum <span class="seg" id="grpSeg" style="margin-left:8px"></span></h3>
+      <div class="legend">
+        <span><i style="background:var(--before)"></i>before</span>
+        <span><i style="background:var(--after)"></i>after (threshold 0.5)</span>
+      </div>
+      <div class="chart" id="psdChart"></div>
+      <p class="small">Power on a log scale. Shaded: the mu band (8–13 Hz, brain) and the muscle band (30–55 Hz). The dip at 60 Hz is the mains notch filter.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Scalp maps of the 30 components (columns of the estimated mixing matrix Â)</h3>
+    <img class="fig" id="imgMaps" alt="">
+    <p class="small">Muscle components tend to be focal and sit at the edge of the head; brain components tend to be smooth and broad. Labels shown are for threshold 0.5.</p>
+  </div>
+  <div class="card"><h3>The 6 seconds with the most muscle activity</h3><img class="fig" id="imgTraces" alt=""></div>
+  <div class="grid2">
+    <div class="card"><h3>Where 30–55 Hz power changed</h3><img class="fig" id="imgTopoG" alt=""></div>
+    <div class="card"><h3>Where 8–13 Hz power changed</h3><img class="fig" id="imgTopoM" alt=""></div>
+  </div>
+</section>
+
+<!-- ======================= GROUP ======================= -->
+<section id="group">
+  <h2>4 · All ten subjects</h2>
+  <p class="lede">The question is not only "did the muscle go down?" but also "did the brain stay?". The second
+  is checked with a real brain response: when you move your right hand, the 8–13 Hz mu rhythm over the left
+  motor cortex weakens (event-related desynchronisation, ERD). If cleaning is safe, the ERD should not change.</p>
+  <div class="tiles" id="groupTiles"></div>
+  <div class="card">
+    <h3>Change in power after cleaning, per subject (threshold 0.5)</h3>
+    <div class="legend">
+      <span><i style="background:var(--before)"></i>30–55 Hz at temporal electrodes (muscle)</span>
+      <span><i style="background:var(--after)"></i>8–13 Hz at motor electrodes (brain)</span>
+    </div>
+    <div class="chart" id="groupChart"></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>The trade-off, averaged over subjects</h3>
+      <div class="legend">
+        <span><i style="background:var(--before)"></i>30–55 Hz, temporal</span>
+        <span><i style="background:var(--after)"></i>8–13 Hz, motor</span>
+      </div>
+      <div class="chart" id="sweepChart"></div>
+      <p class="small">0.5 is the library default and the value used. 0.8 keeps more brain but removes less muscle.</p>
+    </div>
+    <div class="card">
+      <h3>The brain's movement response survives</h3>
+      <img class="fig" src="../figures/04_group_erd.png" alt="ERD before vs after">
+    </div>
+  </div>
+  <div class="card">
+    <h3>Every subject <span class="small">(click a row to explore that subject; click a header to sort)</span></h3>
+    <table id="subjTable"></table>
+  </div>
+</section>
+
+<!-- ======================= LIMITS ======================= -->
+<section id="limits">
+  <h2>Limits &amp; method</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>What this does not show</h3>
+      <ul class="tight muted">
+        <li><b>No ground truth on real data.</b> Muscle power going down and a brain response staying the same is consistent with correct cleaning, but does not prove it.</li>
+        <li><b>The labelling step is a heuristic.</b> In the known-answer test it found every muscle component the oracle needed, but also removed 3–4 extra ones; that is most of the remaining error.</li>
+        <li><b>Some subjects lose a lot.</b> In S6 and S9, 20 and 26 of 30 components were flagged and 43–49 % of the variance removed.</li>
+        <li><b>The model is an approximation.</b> Fixed sources, at most 30 components for a head with far more sources, and independence that is assumed rather than tested.</li>
+        <li><b>Data limits.</b> 160 Hz sampling (muscle extends above 80 Hz), ten people, one task, one ICA algorithm.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>How it was done</h3>
+      <ul class="tight muted" id="methodList"></ul>
+    </div>
+  </div>
+  <h3 style="margin-top:8px">Read more</h3>
+  <p class="muted" style="margin:0 0 8px">The full write-ups, in reading order. Each opens in the Write-ups tab.</p>
+  <div class="chapters" id="chapCardsLimits"></div>
+  <p class="small">Data: PhysioNet EEG Motor Movement/Imagery Dataset v1.0.0 (Schalk et al., 2004; Goldberger et al., 2000), ODC-By 1.0. Built with MNE-Python.</p>
+</section>
+
+<!-- ======================= WRITE-UPS ======================= -->
+<section id="docs">
+  <div class="reader">
+    <aside class="toc" id="toc"></aside>
+    <div>
+      <article class="doc" id="docBody"></article>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $ = s => document.querySelector(s);
+const fmt = (v, d = 0) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
+const pad = n => String(n).padStart(3, '0');
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function tiles(target, items) {
+  target.innerHTML = items.map(t => `<div class="tile"><div class="k">${t.k}</div><div class="v">${t.v}</div>${t.s ? `<div class="s">${t.s}</div>` : ''}</div>`).join('');
+}
+
+/* ---------- tooltip ---------- */
+function tipFor(container) {
+  let t = container.querySelector('.tip');
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; container.appendChild(t); }
+  return {
+    show(html, x, y) {
+      t.innerHTML = html; t.style.display = 'block';
+      const w = container.clientWidth, tw = t.offsetWidth;
+      t.style.left = Math.min(Math.max(x + 14, 0), w - tw - 4) + 'px';
+      t.style.top = Math.max(y - t.offsetHeight - 10, 0) + 'px';
+    },
+    hide() { t.style.display = 'none'; }
+  };
+}
+const row = (color, label, val) => `<div class="row"><i style="background:${color}"></i>${label}<b style="margin-left:auto;padding-left:12px">${val}</b></div>`;
+
+/* ---------- axis helpers ---------- */
+function linScale(d0, d1, r0, r1) { const f = v => r0 + (v - d0) / (d1 - d0) * (r1 - r0); f.inv = p => d0 + (p - r0) / (r1 - r0) * (d1 - d0); return f; }
+function niceTicks(lo, hi, n = 5) {
+  const step0 = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+/* ---------- grouped bar chart ---------- */
+function groupedBars(container, { labels, groups, yLabel, unit = '', height = 280, yMin, yMax, zero = true, tipTitle }) {
+  container.innerHTML = '';
+  const W = Math.max(container.clientWidth, 320), H = height, m = { l: 56, r: 12, t: 12, b: 34 };
+  const all = groups.flatMap(g => g.values);
+  let lo = yMin ?? Math.min(0, ...all), hi = yMax ?? Math.max(0, ...all);
+  const ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}` }, container);
+  const y = linScale(lo, hi, H - m.b, m.t);
+  ticks.forEach(v => { el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: 'gridline' }, svg);
+    el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v + unit; });
+  const t = el('text', { x: 14, y: (m.t + H - m.b) / 2, transform: `rotate(-90 14 ${(m.t + H - m.b) / 2})`, 'text-anchor': 'middle' }, svg); t.textContent = yLabel;
+  const band = (W - m.l - m.r) / labels.length, gw = band * 0.72, bw = gw / groups.length;
+  const tip = tipFor(container);
+  labels.forEach((lab, i) => {
+    const x0 = m.l + i * band + (band - gw) / 2;
+    groups.forEach((g, j) => {
+      const v = g.values[i], ya = y(Math.max(v, 0)), yb = y(Math.min(v, 0));
+      el('rect', { x: x0 + j * bw + 1, y: ya, width: Math.max(bw - 2, 1), height: Math.max(yb - ya, 0.5), rx: 3, fill: g.color }, svg);
+    });
+    el('text', { x: x0 + gw / 2, y: H - m.b + 18, 'text-anchor': 'middle' }, svg).textContent = lab;
+    const hit = el('rect', { x: m.l + i * band, y: m.t, width: band, height: H - m.t - m.b, fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', ev => {
+      const r = container.getBoundingClientRect();
+      tip.show(`<b>${tipTitle ? tipTitle(i) : lab}</b>` + groups.map(g => row(g.color, g.name, g.fmt ? g.fmt(g.values[i]) : g.values[i])).join(''), ev.clientX - r.left, ev.clientY - r.top);
+    });
+    hit.addEventListener('mouseleave', () => tip.hide());
+  });
+  if (zero && lo < 0) el('line', { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), stroke: css('--text-2'), 'stroke-width': 1 }, svg);
+}
+
+/* ---------- line chart with crosshair ---------- */
+function lineChart(container, { x, series, logY = false, xLabel, yLabel, bands = [], height = 300, xTicks, yFmt = v => v, points = false, vline }) {
+  container.innerHTML = '';
+  const W = Math.max(container.clientWidth, 320), H = height, m = { l: 60, r: 14, t: 14, b: 40 };
+  const tr = v => logY ? Math.log10(v) : v;
+  const allY = series.flatMap(s => s.values).map(tr);
+  let lo = Math.min(...allY), hi = Math.max(...allY);
+  const padY = (hi - lo) * 0.06; lo -= padY; hi += padY;
+  const xs = linScale(x[0], x[x.length - 1], m.l, W - m.r), ys = linScale(lo, hi, H - m.b, m.t);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}` }, container);
+  bands.forEach(b => {
+    el('rect', { x: xs(b.lo), y: m.t, width: xs(b.hi) - xs(b.lo), height: H - m.t - m.b, fill: css('--text-3'), opacity: 0.1 }, svg);
+    el('text', { x: (xs(b.lo) + xs(b.hi)) / 2, y: m.t + 12, 'text-anchor': 'middle' }, svg).textContent = b.label;
+  });
+  const yt = logY ? (() => { const o = []; for (let e = Math.ceil(lo); e <= Math.floor(hi); e++) o.push(e); return o; })() : niceTicks(lo, hi);
+  yt.forEach(v => { el('line', { x1: m.l, x2: W - m.r, y1: ys(v), y2: ys(v), class: 'gridline' }, svg);
+    el('text', { x: m.l - 8, y: ys(v) + 4, 'text-anchor': 'end' }, svg).textContent = logY ? (v >= 0 ? '1' + '0'.repeat(v) : '0.' + '0'.repeat(-v - 1) + '1') : yFmt(v); });
+  (xTicks || niceTicks(x[0], x[x.length - 1], 8)).forEach(v => {
+    el('text', { x: xs(v), y: H - m.b + 18, 'text-anchor': 'middle' }, svg).textContent = v; });
+  el('text', { x: (m.l + W - m.r) / 2, y: H - 4, 'text-anchor': 'middle' }, svg).textContent = xLabel;
+  el('text', { x: 14, y: (m.t + H - m.b) / 2, transform: `rotate(-90 14 ${(m.t + H - m.b) / 2})`, 'text-anchor': 'middle' }, svg).textContent = yLabel;
+  if (vline !== undefined) el('line', { x1: xs(vline), x2: xs(vline), y1: m.t, y2: H - m.b, stroke: css('--text-3'), 'stroke-dasharray': '4 4' }, svg);
+  series.forEach(s => {
+    el('path', { d: s.values.map((v, i) => (i ? 'L' : 'M') + xs(x[i]).toFixed(1) + ',' + ys(tr(v)).toFixed(1)).join(''),
+      fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+    if (points) s.values.forEach((v, i) => el('circle', { cx: xs(x[i]), cy: ys(tr(v)), r: 4.5, fill: s.color, stroke: css('--surface'), 'stroke-width': 2 }, svg));
+  });
+  const cross = el('line', { y1: m.t, y2: H - m.b, stroke: css('--text-3'), 'stroke-width': 1, opacity: 0 }, svg);
+  const dots = series.map(s => el('circle', { r: 4, fill: s.color, stroke: css('--surface'), 'stroke-width': 2, opacity: 0 }, svg));
+  const tip = tipFor(container);
+  const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+  hit.addEventListener('mousemove', ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    const xv = xs.inv(px); let i = 0, best = Infinity;
+    x.forEach((xx, k) => { const d = Math.abs(xx - xv); if (d < best) { best = d; i = k; } });
+    cross.setAttribute('x1', xs(x[i])); cross.setAttribute('x2', xs(x[i])); cross.setAttribute('opacity', 1);
+    dots.forEach((d, k) => { d.setAttribute('cx', xs(x[i])); d.setAttribute('cy', ys(tr(series[k].values[i]))); d.setAttribute('opacity', 1); });
+    const cr = container.getBoundingClientRect();
+    tip.show(`<b>${xLabel.split(' (')[0]}: ${x[i]}</b>` + series.map(s => row(s.color, s.name, s.fmt(s.values[i]))).join(''), ev.clientX - cr.left, ev.clientY - cr.top);
+  });
+  hit.addEventListener('mouseleave', () => { tip.hide(); cross.setAttribute('opacity', 0); dots.forEach(d => d.setAttribute('opacity', 0)); });
+}
+
+/* ---------- segmented control ---------- */
+function seg(container, options, value, onChange) {
+  container.innerHTML = '';
+  options.forEach(o => {
+    const b = document.createElement('button'); b.textContent = o.label; if (o.value === value) b.className = 'on';
+    b.onclick = () => { container.querySelectorAll('button').forEach(x => x.className = ''); b.className = 'on'; onChange(o.value); };
+    container.appendChild(b);
+  });
+}
+
+/* ================= OVERVIEW ================= */
+const real = D.real, semi = D.semi, sweep = D.sweep, C = D.config;
+const G = 'gamma/EMG (30-55 Hz) | temporal', MU = 'alpha/mu (8-13 Hz) | motor';
+const erdB = mean(real.map(r => r['before ERD right hand @ C3 (%)'])), erdA = mean(real.map(r => r['after ERD right hand @ C3 (%)']));
+const semiAt = snr => semi.filter(r => r.snr_db === snr);
+const errCut = snr => 100 * (1 - mean(semiAt(snr).map(r => r.rrmse_auto)) / mean(semiAt(snr).map(r => r.rrmse_dirty)));
+tiles($('#headline'), [
+  { k: 'Toy problem: separation error (Amari index)', v: D.toy.amari_index_toy.toFixed(3), s: '0 = perfect; Gaussian sources: ' + D.toy.amari_index_gaussian_mean_of_20.toFixed(2) },
+  { k: 'Known-answer test: error removed', v: `${errCut(-5).toFixed(0)}–${errCut(5).toFixed(0)} %`, s: 'weaker to stronger muscle' },
+  { k: 'Real EEG: 30–55 Hz power at temples', v: fmt(mean(real.map(r => r[G])), 0) + ' %', s: `${real.filter(r => r[G] < -50).length} of ${real.length} subjects fall by more than half` },
+  { k: 'Brain response: mu ERD at C3 (%)', v: `${erdB.toFixed(1)} → ${erdA.toFixed(1)}`, s: 'before → after: unchanged' },
+]);
+
+/* ================= TOY ================= */
+$('#toyTable').innerHTML = `<tbody>
+<tr><td>Correlation with true sources, our NumPy FastICA</td><td>${D.toy.abs_correlation_numpy_fastica.map(v => v.toFixed(3)).join(', ')}</td></tr>
+<tr><td>Same, scikit-learn FastICA (independent check)</td><td>${D.toy.abs_correlation_sklearn_fastica.map(v => v.toFixed(3)).join(', ')}</td></tr>
+<tr><td>Amari index (0 = perfect separation)</td><td>${D.toy.amari_index_toy.toFixed(4)}</td></tr>
+<tr><td>Iterations to converge</td><td>${D.toy.iterations}</td></tr>
+<tr><td>Amari index with Gaussian sources (mean of 20)</td><td><b>${D.toy.amari_index_gaussian_mean_of_20.toFixed(2)}</b> (fails, as predicted)</td></tr></tbody>`;
+$('#amariG').textContent = D.toy.amari_index_gaussian_mean_of_20.toFixed(2);
+$('#toyMatrix').innerHTML = D.toy.W_times_A_normalised.map(r => '<tr>' + r.map(v => {
+  const a = Math.abs(v); return `<td style="background:rgba(37,125,224,${(a * 0.85).toFixed(2)});color:${a > 0.5 ? '#fff' : 'inherit'}">${(v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2)}</td>`;
+}).join('') + '</tr>').join('');
+
+/* ================= SEMI ================= */
+let curSnr = 0;
+function drawSemi(snr = curSnr) {
+  curSnr = snr;
+  const rows = semiAt(snr), m = k => mean(rows.map(r => r[k]));
+  tiles($('#semiTiles'), [
+    { k: 'Error, no cleaning', v: m('rrmse_dirty').toFixed(2) },
+    { k: 'Error, ICA automatic', v: m('rrmse_auto').toFixed(2), s: `${errCut(snr).toFixed(0)} % less than no cleaning` },
+    { k: 'Error, ICA oracle', v: m('rrmse_oracle').toFixed(2), s: 'best possible with this ICA' },
+    { k: 'Removed part vs. true muscle', v: 'r = ' + m('artefact_corr').toFixed(2), s: 'correlation' },
+    { k: 'Components removed', v: `${m('n_auto').toFixed(1)}`, s: `oracle needed ${m('n_oracle').toFixed(1)}; all of them were among those removed` },
+  ]);
+  const f = v => v.toFixed(3);
+  groupedBars($('#semiChart'), {
+    labels: rows.map(r => 'S' + r.subject), yLabel: 'relative error',
+    groups: [{ name: 'no cleaning', color: css('--before'), values: rows.map(r => r.rrmse_dirty), fmt: f },
+             { name: 'ICA, automatic', color: css('--after'), values: rows.map(r => r.rrmse_auto), fmt: f },
+             { name: 'ICA, oracle', color: css('--extra'), values: rows.map(r => r.rrmse_oracle), fmt: f }],
+    tipTitle: i => `Subject ${rows[i].subject} · removed ${rows[i].n_auto} (oracle ${rows[i].n_oracle})`,
+  });
+  $('#semiNote').innerHTML = `The automatic detector never missed a component the oracle needed, but removed about ${(m('n_auto') - m('n_oracle')).toFixed(1)} extra on average. So the <b>separation</b> is close to ideal and most of the remaining error comes from <b>labelling</b>.`;
+}
+seg($('#snrSeg'), [-5, 0, 5].map(v => ({ label: (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' dB' + (v < 0 ? ' (weaker)' : v > 0 ? ' (stronger)' : ' (equal)'), value: v })), 0, drawSemi);
+
+/* ================= SUBJECT ================= */
+const state = { subj: 1, thr: C.threshold, grp: 'temporal' };
+function drawSubject() {
+  const s = state.subj, th = state.thr, r = real.find(x => x.subject === s), d = D.detail[s];
+  const sw = sweep.find(x => x.subject === s && Math.abs(x.threshold - th) < 1e-6);
+  const isDef = Math.abs(th - C.threshold) < 1e-6;
+  $('#thrVal').textContent = th.toFixed(1);
+  $('#thrNote').textContent = isDef ? '(library default, used in the write-ups)' : '';
+  tiles($('#subjTiles'), [
+    { k: 'Components removed', v: `${sw.n_removed} / ${C.n_components}`, s: `at threshold ${th.toFixed(1)}` },
+    { k: '30–55 Hz power, temporal', v: fmt(sw.gamma_temporal, 0) + ' %', s: 'muscle band: want a big drop' },
+    { k: '8–13 Hz power, motor', v: fmt(sw.mu_motor, 0) + ' %', s: 'brain band: want little change' },
+    { k: 'Mu ERD, right hand @ C3 (%)', v: `${r['before ERD right hand @ C3 (%)'].toFixed(0)} → ${r['after ERD right hand @ C3 (%)'].toFixed(0)}`, s: 'before → after, threshold 0.5' },
+    { k: 'Mu ERD, left hand @ C4 (%)', v: `${r['before ERD left hand @ C4 (%)'].toFixed(0)} → ${r['after ERD left hand @ C4 (%)'].toFixed(0)}`, s: 'before → after, threshold 0.5' },
+  ]);
+  // score bars
+  const cont = $('#scoreChart'); cont.innerHTML = '';
+  const W = Math.max(cont.clientWidth, 320), H = 280, m = { l: 46, r: 10, t: 12, b: 40 }, cut = th ** 3;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}` }, cont);
+  const y = linScale(0, 1, H - m.b, m.t), bw = (W - m.l - m.r) / d.scores.length;
+  [0, 0.25, 0.5, 0.75, 1].forEach(v => { el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: 'gridline' }, svg);
+    el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v; });
+  const tip = tipFor(cont);
+  d.scores.forEach((v, i) => {
+    const on = v > cut, x = m.l + i * bw;
+    el('rect', { x: x + 2, y: y(v), width: bw - 4, height: Math.max(y(0) - y(v), 0.5), rx: 3, fill: on ? css('--before') : css('--text-3'), opacity: on ? 1 : 0.55 }, svg);
+    if (i % 2 === 0 || W > 700) el('text', { x: x + bw / 2, y: H - m.b + 16, 'text-anchor': 'middle' }, svg).textContent = i;
+    const hit = el('rect', { x, y: m.t, width: bw, height: H - m.t - m.b, fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', ev => { const rr = cont.getBoundingClientRect();
+      tip.show(`<b>Component ${i}</b>${row(on ? css('--before') : css('--text-3'), on ? 'muscle (removed)' : 'kept', v.toFixed(3))}`, ev.clientX - rr.left, ev.clientY - rr.top); });
+    hit.addEventListener('mouseleave', () => tip.hide());
+  });
+  el('line', { x1: m.l, x2: W - m.r, y1: y(cut), y2: y(cut), stroke: css('--text'), 'stroke-dasharray': '5 4' }, svg);
+  $('#cutLbl').textContent = `- - cut-off = ${th.toFixed(1)}³ = ${cut.toFixed(3)}`;
+  el('text', { x: (m.l + W) / 2, y: H - 2, 'text-anchor': 'middle' }, svg).textContent = 'ICA component';
+  // spectrum
+  const g = state.grp, f = v => v.toFixed(2) + ' µV²/Hz';
+  lineChart($('#psdChart'), {
+    x: d.freqs, logY: true, xLabel: 'frequency (Hz)', yLabel: 'power (µV²/Hz)', xTicks: [0, 10, 20, 30, 40, 50, 60, 70],
+    bands: [{ lo: 8, hi: 13, label: 'mu' }, { lo: 30, hi: 55, label: 'muscle band' }],
+    series: [{ name: 'before', color: css('--before'), values: d[g + '_before'], fmt: f },
+             { name: 'after', color: css('--after'), values: d[g + '_after'], fmt: f }],
+  });
+  const base = `../figures/subjects/S${pad(s)}/03_S${pad(s)}_`;
+  $('#imgMaps').src = base + 'component_maps.png';
+  $('#imgTraces').src = base + 'traces.png';
+  $('#imgTopoG').src = base + 'topomap_gamma.png';
+  $('#imgTopoM').src = base + 'topomap_mu.png';
+  document.querySelectorAll('#subjTable tbody tr').forEach(tr => tr.classList.toggle('sel', +tr.dataset.s === s));
+}
+function setSubject(s) {
+  state.subj = s;
+  seg($('#subjSeg'), C.subjects.map(v => ({ label: 'S' + v, value: v })), s, v => { state.subj = v; drawSubject(); });
+  drawSubject();
+}
+$('#thr').addEventListener('input', e => { state.thr = +e.target.value; drawSubject(); });
+seg($('#grpSeg'), [{ label: 'temporal', value: 'temporal' }, { label: 'motor', value: 'motor' }], 'temporal', v => { state.grp = v; drawSubject(); });
+
+/* ================= GROUP ================= */
+tiles($('#groupTiles'), [
+  { k: 'Components removed (mean)', v: mean(real.map(r => r.n_muscle)).toFixed(0) + ' / 30', s: `range ${Math.min(...real.map(r => r.n_muscle))}–${Math.max(...real.map(r => r.n_muscle))}` },
+  { k: '30–55 Hz power, temporal', v: fmt(mean(real.map(r => r[G])), 0) + ' %', s: 'mean of 10' },
+  { k: '8–13 Hz power, motor', v: fmt(mean(real.map(r => r[MU])), 0) + ' %', s: 'mean of 10' },
+  { k: 'Mu ERD right hand @ C3 (%)', v: `${erdB.toFixed(1)} → ${erdA.toFixed(1)}`, s: 'mean, before → after' },
+  { k: 'Mu ERD left hand @ C4 (%)', v: `${mean(real.map(r => r['before ERD left hand @ C4 (%)'])).toFixed(1)} → ${mean(real.map(r => r['after ERD left hand @ C4 (%)'])).toFixed(1)}`, s: 'mean, before → after' },
+]);
+const pf = v => fmt(v, 1) + ' %';
+function drawGroup() {
+groupedBars($('#groupChart'), {
+  labels: real.map(r => 'S' + r.subject), yLabel: '% change', unit: '%',
+  groups: [{ name: '30–55 Hz, temporal', color: css('--before'), values: real.map(r => r[G]), fmt: pf },
+           { name: '8–13 Hz, motor', color: css('--after'), values: real.map(r => r[MU]), fmt: pf }],
+  tipTitle: i => `Subject ${real[i].subject} · ${real[i].n_muscle} components removed`,
+});
+}
+const ths = [...new Set(sweep.map(r => r.threshold))].sort();
+const sm = (t, k) => mean(sweep.filter(r => r.threshold === t).map(r => r[k]));
+function drawSweep() {
+lineChart($('#sweepChart'), {
+  x: ths, xLabel: 'threshold', yLabel: '% power change', xTicks: ths, points: true, vline: C.threshold, height: 300,
+  yFmt: v => v + '%',
+  series: [{ name: '30–55 Hz, temporal', color: css('--before'), values: ths.map(t => sm(t, 'gamma_temporal')), fmt: pf },
+           { name: '8–13 Hz, motor', color: css('--after'), values: ths.map(t => sm(t, 'mu_motor')), fmt: pf },
+  ],
+});
+}
+// table
+const cols = [
+  ['Subject', r => r.subject, v => 'S' + v],
+  ['Removed', r => r.n_muscle, v => v],
+  ['Variance removed', r => r['variance_removed_%'], v => v.toFixed(0) + ' %'],
+  ['30–55 Hz temporal', r => r[G], v => fmt(v, 0) + ' %'],
+  ['8–13 Hz motor', r => r[MU], v => fmt(v, 0) + ' %'],
+  ['ERD C3 before', r => r['before ERD right hand @ C3 (%)'], v => v.toFixed(0) + ' %'],
+  ['ERD C3 after', r => r['after ERD right hand @ C3 (%)'], v => v.toFixed(0) + ' %'],
+  ['ERD C4 before', r => r['before ERD left hand @ C4 (%)'], v => v.toFixed(0) + ' %'],
+  ['ERD C4 after', r => r['after ERD left hand @ C4 (%)'], v => v.toFixed(0) + ' %'],
+];
+let sortCol = 0, sortDir = 1;
+function drawTable() {
+  const rows = [...real].sort((a, b) => sortDir * (cols[sortCol][1](a) - cols[sortCol][1](b)));
+  $('#subjTable').innerHTML = '<thead><tr>' + cols.map((c, i) => `<th data-i="${i}">${c[0]}${i === sortCol ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr data-s="${r.subject}" class="${r.subject === state.subj ? 'sel' : ''}">` + cols.map(c => `<td>${c[2](c[1](r))}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  document.querySelectorAll('#subjTable th').forEach(th => th.onclick = () => { const i = +th.dataset.i; sortDir = i === sortCol ? -sortDir : 1; sortCol = i; drawTable(); });
+  document.querySelectorAll('#subjTable tbody tr').forEach(tr => tr.onclick = () => { setSubject(+tr.dataset.s); show('subject'); });
+}
+drawTable();
+
+/* ================= METHOD ================= */
+$('#methodList').innerHTML = [
+  `Subjects ${C.subjects[0]}–${C.subjects[C.subjects.length - 1]}, runs ${C.runs.join(', ')} (real hand movement), about 6 minutes each.`,
+  `Band-pass ${C.l_freq}–${C.h_freq} Hz, 60 Hz notch, average reference.`,
+  `FastICA with ${C.n_components} components after PCA whitening, fixed random seed.`,
+  `Muscle components found with MNE's <code>find_bads_muscle</code> (threshold ${C.threshold}).`,
+  `Temporal electrodes: ${C.temporal.join(', ')}. Motor electrodes: ${C.motor.join(', ')}.`,
+  `Everything is regenerated by <code>./run_all.sh</code>.`,
+].map(x => `<li>${x}</li>`).join('');
+
+/* ================= WRITE-UPS ================= */
+const docs = D.docs;
+let curDoc = docs[0].id;
+function chapterCards(target) {
+  target.innerHTML = docs.map(c => `<button class="chap" data-doc="${c.id}"><div class="n">${c.num}</div><div>
+    <div class="t">${c.short}</div><div class="b">${c.blurb}</div><div class="m">${c.minutes} min read</div></div></button>`).join('');
+  target.querySelectorAll('.chap').forEach(b => b.onclick = () => openDoc(b.dataset.doc));
+}
+function drawToc() {
+  $('#toc').innerHTML = docs.map(c => {
+    let sub = '';
+    if (c.id === curDoc) {
+      const hs = [...$('#docBody').querySelectorAll('h2[id]')];
+      sub = hs.length ? '<div class="sub">' + hs.map(h => `<a href="#" data-h="${h.id}">${h.textContent.replace(/^\d+(\.\d+)*\s*/, '')}</a>`).join('') + '</div>' : '';
+    }
+    return `<button data-doc="${c.id}" class="${c.id === curDoc ? 'on' : ''}"><span>${c.num}</span>${c.short}</button>${sub}`;
+  }).join('');
+  $('#toc').querySelectorAll('button').forEach(b => b.onclick = () => openDoc(b.dataset.doc));
+  $('#toc').querySelectorAll('.sub a').forEach(a => a.onclick = e => {
+    e.preventDefault(); document.getElementById(a.dataset.h).scrollIntoView({ behavior: 'smooth' }); });
+}
+function openDoc(id, anchor) {
+  const i = docs.findIndex(c => c.id === id); if (i < 0) return;
+  const c = docs[i], prev = docs[i - 1], next = docs[i + 1];
+  curDoc = id;
+  $('#docBody').innerHTML = `<div class="kicker">Chapter ${c.num} of ${docs.length}</div><h1>${c.title}</h1>
+    <div class="meta">${c.minutes} min read</div>${c.html}
+    <div class="pager">${prev ? `<button data-doc="${prev.id}"><small>← Previous</small>${prev.num}. ${prev.short}</button>` : '<span></span>'}
+    ${next ? `<button class="next" data-doc="${next.id}"><small>Next →</small>${next.num}. ${next.short}</button>` : '<span></span>'}</div>`;
+  $('#docBody').querySelectorAll('.pager button').forEach(b => b.onclick = () => openDoc(b.dataset.doc));
+  $('#docBody').querySelectorAll('a[data-doc]').forEach(a => a.onclick = e => { e.preventDefault(); openDoc(a.dataset.doc); });
+  // links to code / results open the file itself in a new tab
+  $('#docBody').querySelectorAll('a[href^="../"]').forEach(a => a.target = '_blank');
+  drawToc();
+  show('docs', false);
+  history.replaceState(null, '', '#docs/' + id);
+  if (anchor) document.getElementById(anchor)?.scrollIntoView(); else window.scrollTo({ top: 0 });
+}
+chapterCards($('#chapCardsLimits'));
+chapterCards($('#chapCardsOverview'));
+
+/* ================= tabs ================= */
+// Charts size themselves to their container, so they are drawn when their tab is shown.
+const renders = { semi: () => drawSemi(), subject: () => drawSubject(), group: () => { drawGroup(); drawSweep(); } };
+let current = 'overview';
+function show(id, scroll = true) {
+  if (id === 'docs' && !$('#docBody').innerHTML) return openDoc(curDoc);
+  current = id;
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('active', s.id === id));
+  if (renders[id]) renders[id]();
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  if (scroll) { history.replaceState(null, '', '#' + id); window.scrollTo({ top: 0 }); }
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => show(b.dataset.tab));
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => renders[current] && renders[current](), 150); });
+setSubject(1);
+const h = location.hash.slice(1);
+if (h.startsWith('docs/')) openDoc(h.slice(5));
+else if (h && document.getElementById(h)) show(h);
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "-5.0": {
+    "n_auto": 7.1,
+    "n_oracle": 3.6,
+    "n_overlap": 3.6,
+    "rrmse_dirty": 0.247,
+    "rrmse_auto": 0.152,
+    "rrmse_oracle": 0.072,
+    "artefact_corr": 0.824,
+    "brain_kept_corr": 0.987
+  },
+  "0.0": {
+    "n_auto": 8.0,
+    "n_oracle": 4.6,
+    "n_overlap": 4.6,
+    "rrmse_dirty": 0.439,
+    "rrmse_auto": 0.158,
+    "rrmse_oracle": 0.079,
+    "artefact_corr": 0.929,
+    "brain_kept_corr": 0.986
+  },
+  "5.0": {
+    "n_auto": 8.4,
+    "n_oracle": 5.0,
+    "n_overlap": 5.0,
+    "rrmse_dirty": 0.78,
+    "rrmse_auto": 0.2,
+    "rrmse_oracle": 0.066,
+    "artefact_corr": 0.954,
+    "brain_kept_corr": 0.97
+  }
+}

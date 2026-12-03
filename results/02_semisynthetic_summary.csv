@@ -1,0 +1,6 @@
+,n_auto,n_auto,n_oracle,n_oracle,n_overlap,n_overlap,rrmse_dirty,rrmse_dirty,rrmse_auto,rrmse_auto,rrmse_oracle,rrmse_oracle,artefact_corr,artefact_corr,brain_kept_corr,brain_kept_corr
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+snr_db,,,,,,,,,,,,,,,,
+-5.0,7.1,2.558,3.6,0.843,3.6,0.843,0.247,0.09,0.152,0.058,0.072,0.052,0.824,0.083,0.987,0.011
+0.0,8.0,2.309,4.6,0.516,4.6,0.516,0.439,0.159,0.158,0.056,0.079,0.065,0.929,0.039,0.986,0.01
+5.0,8.4,2.319,5.0,0.0,5.0,0.0,0.78,0.283,0.2,0.137,0.066,0.062,0.954,0.068,0.97,0.045

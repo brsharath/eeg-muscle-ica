@@ -1,0 +1,37 @@
+{
+  "0.3":{
+    "n_removed":20.4,
+    "gamma_temporal":-69.59,
+    "mu_motor":-25.15
+  },
+  "0.4":{
+    "n_removed":16.9,
+    "gamma_temporal":-65.63,
+    "mu_motor":-16.56
+  },
+  "0.5":{
+    "n_removed":15.0,
+    "gamma_temporal":-64.12,
+    "mu_motor":-12.68
+  },
+  "0.6":{
+    "n_removed":13.1,
+    "gamma_temporal":-61.82,
+    "mu_motor":-10.48
+  },
+  "0.7":{
+    "n_removed":11.3,
+    "gamma_temporal":-58.16,
+    "mu_motor":-7.37
+  },
+  "0.8":{
+    "n_removed":8.7,
+    "gamma_temporal":-50.26,
+    "mu_motor":-4.06
+  },
+  "0.9":{
+    "n_removed":5.1,
+    "gamma_temporal":-42.04,
+    "mu_motor":-0.46
+  }
+}
