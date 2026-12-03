@@ -56,8 +56,8 @@ Read in this order:
 3. [Method](docs/03_method.md): every processing step and the reason for it.
 4. [Results](docs/04_results.md): all the figures and numbers.
 5. [Limitations](docs/05_limitations.md): what this does not show.
-6. [Explaining this project](docs/06_explaining_this_project.md): a short
-   and a long summary, likely questions with answers, and exercises.
+6. [Summary and FAQ](docs/06_summary_and_faq.md): the project in one
+   paragraph, answers to common questions, and where each formula lives in the code.
 
 ## How to run it
 

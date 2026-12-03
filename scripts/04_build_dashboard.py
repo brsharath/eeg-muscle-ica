@@ -33,9 +33,9 @@ BLURBS = {
     "03_method": "Every processing step, the settings used and the reason for each.",
     "04_results": "All the figures and numbers from the three experiments.",
     "05_limitations": "What this project does not show, and what would come next.",
-    "06_explaining_this_project": "Short and long summaries, likely questions with answers, exercises.",
+    "06_summary_and_faq": "The project in one paragraph, common questions answered, and a map from maths to code.",
 }
-SHORT = {"06_explaining_this_project": "Explaining this project"}
+SHORT = {}
 
 
 def render_docs():
